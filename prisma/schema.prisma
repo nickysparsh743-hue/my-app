@@ -1,0 +1,79 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  
+}
+
+
+
+model User {
+  id        String    @id @default(uuid())
+  name      String
+  email     String    @unique
+  password  String?
+  role      Role      @default(AUTHOR)
+  status    Status    @default(ACTIVE)
+  
+  // Supabase auth fields
+  supabaseUserId String? @unique
+  
+  // For password reset and email verification
+  verificationCode      String?
+  verificationCodeExpires DateTime?
+  resetToken           String?
+  resetTokenExpires    DateTime?
+  
+  // Relations
+  articles       Article[]  // Articles they authored
+  reviewedArticles Article[] @relation("AdminApprovals") // Articles they reviewed
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  @@map("users")
+}
+
+model Article {
+  id          String        @id @default(uuid())
+  title       String
+  abstract    String?
+  keywords    String[]
+  authorId    String
+  author      User          @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  fileUrl     String
+  fileName    String
+  fileSize    Int
+  status      ArticleStatus @default(PENDING)
+  adminNotes  String?
+  adminId     String?
+  admin       User?         @relation("AdminApprovals", fields: [adminId], references: [id])
+  
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+  reviewedAt  DateTime?
+  
+  @@map("articles")
+}
+
+enum Role {
+  ADMIN
+  AUTHOR
+  REVIEWER
+}
+
+enum Status {
+  PENDING
+  ACTIVE
+  SUSPENDED
+}
+
+enum ArticleStatus {
+  PENDING
+  UNDER_REVIEW
+  APPROVED
+  REJECTED
+  REVISION_REQUESTED
+}
